@@ -131,3 +131,49 @@ Follow the classroom G.U.I.D.E. workflow in `.kiro/steering/`. Before you write 
    - @traceable preserved ✅
 
 **Decision:** Module 1 complete and ready for student review. Code correctly implements retry logic, token extraction, and error handling. All unit tests pass. API key environment issue is not a code defect.
+
+---
+
+## Student approval of preview requirements, 2026-12-09T07:50:54Z
+
+**Student said:** "approved please continue"
+
+**Done:** Added `preview-requirements.md` explaining Module 1 in plain English:
+- What we're building and why
+- How retries and token tracking matter
+- Safety guardrails (key protection, @traceable preservation)
+- What success looks like
+
+**Decision:** Moving to Finish stage. Ready to commit all staged files.
+
+---
+
+## Student request for preview execution plan, 2026-12-09T07:53:35Z
+
+**Student said:** "where is preview execution plan .md"
+
+**Done:** Created `preview-execution-plan.md` explaining:
+- What file changes (only gemini_client.py) vs. what stays locked
+- The flow of call_gemini() as a simple diagram
+- Why retries and token counts matter (with real scenarios)
+- How we'll test (fake tests + optional real test)
+- Locked files we can read but never change
+- Success criteria (the 5 things that must be true)
+
+**Decision:** Added to staged files. All preview documents now complete.
+
+---
+
+## Student approval to commit, 2026-12-09T07:57:22Z
+
+**Student said:** "approvde continue"
+
+**Done:** 
+- Committed with message: "Module 1: Implement call_gemini() with retry logic and token tracking"
+- Commit hash: 752c011
+- 9 files committed:
+  - gemini_client.py (the implementation)
+  - 8 guide-docs files (full documentation trail)
+- Working directory clean
+
+**Decision:** Module 1 complete and committed. All deliverables done.
