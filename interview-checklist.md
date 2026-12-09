@@ -38,8 +38,8 @@ For each question, write two or three sentences in your own words, with one real
 1.
 2.
 3.
-4.
+4. In gemini_client.py, I implemented up to three attempts with exponential backoff. If all attempts fail, the function raises GeminiAPIError instead of silently failing.
 5.
 6.
-7.
+7. My first successful Gemini response used 44 input tokens and 38 output tokens, making 82 tokens in total. The call took 1.37 seconds.
 8.
