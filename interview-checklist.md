@@ -37,10 +37,12 @@ For each question, write two or three sentences in your own words, with one real
 
 1.Module 1: Architecture is chat page(UI) POST main.py(server backend), calls handle.py(handler) , calls call_gemini().
 chat page is the user interface to interact(frontend client),sends request to Server,calls handler for message processing and logic,then aa call is made to gemini to get a response(AI integration).All this is needed for seemless user interaction in chat.
-2.
+2.Module 2:The rule ID quoted from the search allows backward tracability to check accuracy and reliability.The citations and removal of irrelevant IDs , and use of evals further endures that the answer is correct.
 3.
 4.Module 1:In case of API failure or limiting,it retries the attempt with exponential backoff,then displays a soft ,friendly failure message instead of webpaage failure and waits for Wifi reconnection.As soon as Wifi is back on it reattempts and completes the query.
 5.Module 1:the message text and the hardcoded system instruction are sent to the model.the keys in .env should not go to the model.
-6.
+6.Modeule 2:retries use exponential backoff with max limit of 3,vector DB search from handbook uses top k of max  using cosine distance similarity,normal searcha nd filtering in rule ID check,
 7.Module 1: one answer costs about 90 tokens and response takes about 2.5 seconds
 8.Module 1 : I built the call_gemini() in gemini_client.py ,with retry logic,token extraction and error handling.I rejected a recommendation about @tracable to be unwrapppable,because it had to wrap the call_gemini() function.I added a tag of Module 1 in github.
+Module 2:Built RAG Functions of splitting handbook into 
+ rule chunks,convert into embeddings ,store in vector DB ,filter citations to only really existing rules,convert query into embeddings and vectors before using cosine similarity of top  for retreival,use of GUIDE workflow for all approvaal plans.
