@@ -35,11 +35,12 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
-1.
+1.Module 1: Architecture is chat page(UI) POST main.py(server backend), calls handle.py(handler) , calls call_gemini().
+chat page is the user interface to interact(frontend client),sends request to Server,calls handler for message processing and logic,then aa call is made to gemini to get a response(AI integration).All this is needed for seemless user interaction in chat.
 2.
 3.
-4.
-5.
+4.Module 1:In case of API failure or limiting,it retries the attempt with exponential backoff,then displays a soft ,friendly failure message instead of webpaage failure and waits for Wifi reconnection.As soon as Wifi is back on it reattempts and completes the query.
+5.Module 1:the message text and the hardcoded system instruction are sent to the model.the keys in .env should not go to the model.
 6.
-7.
-8.
+7.Module 1: one answer costs about 90 tokens and response takes about 2.5 seconds
+8.Module 1 : I built the call_gemini() in gemini_client.py ,with retry logic,token extraction and error handling.I rejected a recommendation about @tracable to be unwrapppable,because it had to wrap the call_gemini() function.I added a tag of Module 1 in github.
