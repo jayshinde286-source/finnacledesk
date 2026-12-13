@@ -4,29 +4,29 @@ Use the helpers in model_tools.py: list_tools(), call_model(), call_tool(), tool
 ai_step() and tool_step().
 """
 
+import operator
 import time
-from typing import TypedDict
+from typing import Annotated, TypedDict
 
 from google.genai import types
 from langgraph.graph import END, StateGraph
 from mcp import ClientSession
 
-from model_tools import ai_step, call_model, call_tool, list_tools, tool_reply, tool_step
+import model_tools
 
 MAX_AI_CALLS = 4  # a confused model must not loop and spend money
 
 
-class AgentState(TypedDict):
-    """The state tracked through the agent loop."""
-    conversation: list  # list of types.Content objects
+class State(TypedDict):
+    messages: Annotated[list, operator.add]      # the conversation, as Gemini's Content objects
+    steps: Annotated[list, operator.add]         # "What I did", in order
+    tool_results: Annotated[list, operator.add]
+    tool_calls: list                             # what the model asked for in its last reply
     ai_calls: int
-    steps: list  # list of step dicts for "What I did"
     input_tokens: int
     output_tokens: int
     total_tokens: int
-    last_tool_calls: list  # tool calls from the latest model response
-    last_reply: str  # the model's text answer
-    tool_results: list  # list of {"name": str, "data": any}
+    reply: str
 
 
 async def answer(session: ClientSession, text: str, asker_id: str) -> dict:
@@ -44,115 +44,53 @@ async def answer(session: ClientSession, text: str, asker_id: str) -> dict:
     - ai_calls, input_tokens, output_tokens, total_tokens: summed over the AI calls;
     - tool_results: a list of {"name": tool name, "data": what the tool returned}.
     """
-    
-    async def model_step(state: AgentState) -> dict:
-        """Call the AI model with the current conversation and available tools."""
-        tools = await list_tools(session)
-        result = await call_model(state["conversation"], tools)
-        
-        # Update conversation with the model's response
-        updated_conversation = state["conversation"] + [result["content"]]
-        
-        # Increment AI call count
-        updated_ai_calls = state["ai_calls"] + 1
-        
-        # Add the AI step to the steps list
-        updated_steps = state["steps"] + [ai_step(updated_ai_calls, result)]
-        
-        # Accumulate token usage
+    tools = await model_tools.list_tools(session)
+
+    async def model_step(state: State) -> dict:
+        result = await model_tools.call_model(state["messages"], tools)
         usage = result["usage_metadata"]
-        updated_input_tokens = state["input_tokens"] + usage["input_tokens"]
-        updated_output_tokens = state["output_tokens"] + usage["output_tokens"]
-        updated_total_tokens = state["total_tokens"] + usage["total_tokens"]
-        
+        number = state["ai_calls"] + 1
         return {
-            "conversation": updated_conversation,
-            "ai_calls": updated_ai_calls,
-            "steps": updated_steps,
-            "input_tokens": updated_input_tokens,
-            "output_tokens": updated_output_tokens,
-            "total_tokens": updated_total_tokens,
-            "last_tool_calls": result["tool_calls"],
-            "last_reply": result["text"],
+            "messages": [result["content"]],
+            "steps": [model_tools.ai_step(number, result)],
+            "tool_calls": result["tool_calls"],
+            "ai_calls": number,
+            "input_tokens": state["input_tokens"] + usage["input_tokens"],
+            "output_tokens": state["output_tokens"] + usage["output_tokens"],
+            "total_tokens": state["total_tokens"] + usage["total_tokens"],
+            "reply": result["text"],
         }
-    
-    async def tool_step_node(state: AgentState) -> dict:
-        """Call the tools the model requested and prepare the results for the next model call."""
-        calls_and_results = []
-        updated_steps = list(state["steps"])
-        updated_tool_results = list(state["tool_results"])
-        
-        for call in state["last_tool_calls"]:
+
+    async def tool_step(state: State) -> dict:
+        steps, results, replies = [], [], []
+        for call in state["tool_calls"]:
             start = time.time()
             try:
-                result = await call_tool(session, call.name, call.args, asker_id)
-                calls_and_results.append((call, result))
-                updated_steps.append(tool_step(call.name, result, time.time() - start))
-                updated_tool_results.append({"name": call.name, "data": result})
-            except Exception as e:
-                calls_and_results.append((call, e))
-                updated_steps.append(tool_step(call.name, e, time.time() - start))
-                updated_tool_results.append({"name": call.name, "data": e})
-        
-        # Create the tool reply message for Gemini
-        tool_reply_content = tool_reply(calls_and_results)
-        updated_conversation = state["conversation"] + [tool_reply_content]
-        
-        return {
-            "conversation": updated_conversation,
-            "steps": updated_steps,
-            "tool_results": updated_tool_results,
-        }
-    
-    def route_after_model(state: AgentState) -> str:
-        """Route to tool_step if there are tools to call and we haven't hit the limit, else END."""
-        has_tool_calls = len(state["last_tool_calls"]) > 0
-        under_limit = state["ai_calls"] < MAX_AI_CALLS
-        
-        if has_tool_calls and under_limit:
-            return "tool_step"
-        return END
-    
-    # Build the graph
-    graph = StateGraph(AgentState)
-    
-    # Add nodes
-    graph.add_node("model_step", model_step)
-    graph.add_node("tool_step", tool_step_node)
-    
-    # Set entry point
-    graph.set_entry_point("model_step")
-    
-    # Add edges
-    graph.add_conditional_edges("model_step", route_after_model, {"tool_step": "tool_step", END: END})
-    graph.add_edge("tool_step", "model_step")
-    
-    # Compile the graph
-    app = graph.compile()
-    
-    # Create initial state
-    initial_state: AgentState = {
-        "conversation": [types.Content(role="user", parts=[types.Part(text=text)])],
-        "ai_calls": 0,
-        "steps": [],
-        "input_tokens": 0,
-        "output_tokens": 0,
-        "total_tokens": 0,
-        "last_tool_calls": [],
-        "last_reply": "",
-        "tool_results": [],
-    }
-    
-    # Run the graph
-    final_state = await app.ainvoke(initial_state)
-    
-    # Return structured result
-    return {
-        "reply": final_state["last_reply"],
-        "steps": final_state["steps"],
-        "ai_calls": final_state["ai_calls"],
-        "input_tokens": final_state["input_tokens"],
-        "output_tokens": final_state["output_tokens"],
-        "total_tokens": final_state["total_tokens"],
-        "tool_results": final_state["tool_results"],
-    }
+                data = await model_tools.call_tool(session, call.name, dict(call.args or {}), asker_id)
+                results.append({"name": call.name, "data": data})
+            except Exception as e:  # the model hears about the failure and can answer anyway
+                data = e
+            steps.append(model_tools.tool_step(call.name, data, round(time.time() - start, 2)))
+            replies.append((call, data))
+        return {"messages": [model_tools.tool_reply(replies)], "steps": steps, "tool_results": results}
+
+    def route(state: State) -> str:
+        """The edge: only chooses where to go next. It changes nothing."""
+        if state["tool_calls"] and state["ai_calls"] < MAX_AI_CALLS:
+            return "tools"
+        return "end"
+
+    graph = StateGraph(State)
+    graph.add_node("model", model_step)
+    graph.add_node("tools", tool_step)
+    graph.set_entry_point("model")
+    graph.add_conditional_edges("model", route, {"tools": "tools", "end": END})
+    graph.add_edge("tools", "model")
+
+    final = await graph.compile().ainvoke({
+        "messages": [types.Content(role="user", parts=[types.Part(text=text)])],
+        "steps": [], "tool_results": [], "tool_calls": [],
+        "ai_calls": 0, "input_tokens": 0, "output_tokens": 0, "total_tokens": 0, "reply": "",
+    })
+    reply = final["reply"] if not final["tool_calls"] else ""  # stopped at the limit mid-way: no answer
+    return {key: final[key] for key in ("steps", "ai_calls", "input_tokens", "output_tokens", "total_tokens", "tool_results")} | {"reply": reply}
