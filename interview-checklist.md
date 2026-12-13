@@ -42,14 +42,21 @@ Module 3b:Split handler.py's work into guard.py blockig other employee's ID in c
 2.Module 2:The rule ID quoted from the search allows backward tracability to check accuracy and reliability.The citations and removal of irrelevant IDs , and use of evals further endures that the answer is correct.
 3.Module 3a:There is no input given to the tool(no employee ID)  implmented using Pydantic model accepting no fields.
 Module 3b:Not allowed to access other employee's data or loop forever (max limit of 4),enforced by guard.py regex block and agent.py's 4call limit in code.
+Module 4:The AI cannot approve or refuse claims.It can only read the receipt,extract vendor,date,amaount .The decision is made by decide_claim() ,i.e.,pure code , with no AI call ,file access,no database.Only arguments are passed as input to the python code function.This makes sure that injection through the receipt image cannot influence decision logic.
 4.Module 1:In case of API failure or limiting,it retries the attempt with exponential backoff,then displays a soft ,friendly failure message instead of webpaage failure and waits for Wifi reconnection.As soon as Wifi is back on it reattempts and completes the query.
 5.Module 1:the message text and the hardcoded system instruction are sent to the model.the keys in .env should not go to the model.
 Module 3a:only CSV claims data goes to the modelwhich is made up.No employee real data.asker ID is always set by desk in request metadat,not from messge.Yes ,the model needs claim data but never control whose data it is.Kys stay in .env,CSV has made up data.
 6.Modeule 2:retries use exponential backoff with max limit of 3,vector DB search from handbook uses top k of max  using cosine distance similarity,normal searcha nd filtering in rule ID check.
-Module 3b:Use lLangGraph for tracking theall the steps as node and edges.No state change happens at edge only direction.State change only happens at node.This improves tracability.
+Module 3b:Use lLangGraph for tracking all the steps as node and edges.No state change happens at edge only direction.State change only happens at node.This improves tracability.The graph based agent  of a loop model to tool step to edge checking loop limit of 4.The Guard enables to match patterns and eliminate invalid section outside agent loop.
+Module 4:The duplicate check uses a set of (vendor,date) pairs built once from earlier_claims.this makes duplicate check of complexiti O(1) constant lookup time.A rule card that allows change limitation without changing code entirely
 7.Module 1: one answer costs about 90 tokens and response takes about 2.5 seconds
+Module 2:about 300 tokens and about 1 to 2 seconds for answer
+Module 3a:about 800 tokens and about 2 to 3 seconds
+Module 3b:about 8000 tokens and about 10 to 15 seconds 
+Module 4:about 0 tokens and about 0.2 seconds
 8.Module 1 : I built the call_gemini() in gemini_client.py ,with retry logic,token extraction and error handling.I rejected a recommendation about @tracable to be unwrapppable,because it had to wrap the call_gemini() function.I added a tag of Module 1 in github.
 Module 2:Built RAG Functions of splitting handbook into 
  rule chunks,convert into embeddings ,store in vector DB ,filter citations to only really existing rules,convert query into embeddings and vectors before using cosine similarity of top  for retreival,use of GUIDE workflow for all approvaal plans.
  Modeule 3a:built claim tool with asker only security.rejected the recommendation about currency symbol and amount type ,kept it to whole numbers with no rupee symbol.followed GUIDE workflow .
- Module 3b : Built guard.py(regex blocks IDs not asker's) and agent.py(LangGraph loop:model decides tools and max limit of 4 calls).Guard rails .No Kiro recommendation rejected.
+ Module 3b : Built guard.py(regex blocks IDs not asker's) and agent.py(LangGraph loop:model decides tools and max limit of 4 calls).Guard rails .No Kiro recommendation rejected. 
+ Module 4: I built decide_claim() in this module implementing the 3 financial rules FIN-001 meal limit,FIN-003 deadline,FIN-008 duplicates,in Python code.a receipt is read by gemini and it returns needed information only.then the required info is given as input parameters to the function which takes decision in pure code.I also followed GUIDE workflow.
