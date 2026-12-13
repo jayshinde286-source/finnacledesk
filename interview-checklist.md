@@ -38,14 +38,18 @@ For each question, write two or three sentences in your own words, with one real
 1.Module 1: Architecture is chat page(UI) POST main.py(server backend), calls handle.py(handler) , calls call_gemini().
 chat page is the user interface to interact(frontend client),sends request to Server,calls handler for message processing and logic,then aa call is made to gemini to get a response(AI integration).All this is needed for seemless user interaction in chat.
 Module 3a:MCP server with claims tool and runtime connecting to it have been added in this module.This keeps data acccess seperate from AI.We will not add filter on parameters and no input will be given to the tool
+Module 3b:Split handler.py's work into guard.py blockig other employee's ID in code before AI call and agent.py using a LangGraph loop where the AI decides which tool to use .Each tool implements a vital function.MCP isolates data access,guard enforces privacybefore AI call,agents decides appropriate tool with cost limit 
 2.Module 2:The rule ID quoted from the search allows backward tracability to check accuracy and reliability.The citations and removal of irrelevant IDs , and use of evals further endures that the answer is correct.
 3.Module 3a:There is no input given to the tool(no employee ID)  implmented using Pydantic model accepting no fields.
+Module 3b:Not allowed to access other employee's data or loop forever (max limit of 4),enforced by guard.py regex block and agent.py's 4call limit in code.
 4.Module 1:In case of API failure or limiting,it retries the attempt with exponential backoff,then displays a soft ,friendly failure message instead of webpaage failure and waits for Wifi reconnection.As soon as Wifi is back on it reattempts and completes the query.
 5.Module 1:the message text and the hardcoded system instruction are sent to the model.the keys in .env should not go to the model.
 Module 3a:only CSV claims data goes to the modelwhich is made up.No employee real data.asker ID is always set by desk in request metadat,not from messge.Yes ,the model needs claim data but never control whose data it is.Kys stay in .env,CSV has made up data.
-6.Modeule 2:retries use exponential backoff with max limit of 3,vector DB search from handbook uses top k of max  using cosine distance similarity,normal searcha nd filtering in rule ID check,
+6.Modeule 2:retries use exponential backoff with max limit of 3,vector DB search from handbook uses top k of max  using cosine distance similarity,normal searcha nd filtering in rule ID check.
+Module 3b:Use lLangGraph for tracking theall the steps as node and edges.No state change happens at edge only direction.State change only happens at node.This improves tracability.
 7.Module 1: one answer costs about 90 tokens and response takes about 2.5 seconds
 8.Module 1 : I built the call_gemini() in gemini_client.py ,with retry logic,token extraction and error handling.I rejected a recommendation about @tracable to be unwrapppable,because it had to wrap the call_gemini() function.I added a tag of Module 1 in github.
 Module 2:Built RAG Functions of splitting handbook into 
  rule chunks,convert into embeddings ,store in vector DB ,filter citations to only really existing rules,convert query into embeddings and vectors before using cosine similarity of top  for retreival,use of GUIDE workflow for all approvaal plans.
  Modeule 3a:built claim tool with asker only security.rejected the recommendation about currency symbol and amount type ,kept it to whole numbers with no rupee symbol.followed GUIDE workflow .
+ Module 3b : Built guard.py(regex blocks IDs not asker's) and agent.py(LangGraph loop:model decides tools and max limit of 4 calls).Guard rails .No Kiro recommendation rejected.
